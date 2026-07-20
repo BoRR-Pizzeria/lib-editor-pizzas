@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galería del renderer — lib-editor-pizzas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍕</text></svg>">
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { font-family: system-ui, sans-serif; background: #241e18; color: #efe6d9; padding: 1.5rem; }
+    h1 { font-size: 1.1rem; width: 100%; margin-bottom: 1rem; }
+    .galeria { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
+    figure { background: #322920; border-radius: 12px; padding: 0.9rem; }
+    figcaption { font-size: 0.78rem; color: #b9a98f; margin-top: 0.5rem; max-width: 360px; }
+  </style>
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/galeria.tsx"></script>
+</body>
+</html>

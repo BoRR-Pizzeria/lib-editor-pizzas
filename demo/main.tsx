@@ -33,6 +33,8 @@ function App() {
   const [guardada, setGuardada] = useState<RecetaV3>(recetaDeMuestra);
   const [esDeMuestra, setEsDeMuestra] = useState(true);
   const [precio, setPrecio] = useState<PrecioReceta | null>(null);
+  // el editor arranca con la pizza de muestra: primer pantallazo rico
+  const [recetaInicial] = useState(recetaDeMuestra);
 
   return (
     <div className="app">
@@ -65,6 +67,7 @@ function App() {
           <EditorPizza
             catalogo={catalogo}
             config={CONFIG_DEMO}
+            recetaInicial={recetaInicial}
             alCambiar={(_, p) => setPrecio(p)}
             alGuardar={(receta) => {
               setGuardada(receta);

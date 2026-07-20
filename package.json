@@ -27,7 +27,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "demo": "vite --host"
+    "demo": "vite --host --config vite.demo.config.ts"
   },
   "dependencies": {
     "zod": "^3.23.8"
