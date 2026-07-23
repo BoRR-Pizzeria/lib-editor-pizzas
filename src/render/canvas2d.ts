@@ -29,6 +29,9 @@ export interface ViewportRender {
  */
 export interface AparicionRender {
   desde: number;
+  /** último item animado, inclusive; defecto: hasta el final. Permite animar
+   * inserciones en el medio del plan (el reducer inserta antes del horno). */
+  hasta?: number;
   progreso: number;
 }
 
@@ -256,6 +259,71 @@ function dibujarVineta(ctx: CanvasRenderingContext2D, plan: PlanRender): void {
   ctx.fill();
 }
 
+/** easing cúbico de salida (esparcido del cucharón) */
+function suaveSalida(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+/**
+ * Cucharón esparciendo la capa (RNF-2): visto desde arriba — bol metálico con
+ * el ingrediente adentro y mango de madera hacia afuera — recorriendo una
+ * espiral que va justo detrás del borde del barrido radial.
+ */
+function dibujarCucharon(ctx: CanvasRenderingContext2D, color: string, p: number): void {
+  const alpha = p < 0.12 ? p / 0.12 : p > 0.86 ? Math.max(0, (1 - p) / 0.14) : 1;
+  if (alpha <= 0) return;
+  const borde = suaveSalida(Math.min(1, p / 0.85));
+  const angulo = -Math.PI / 2 + suaveSalida(p) * Math.PI * 3;
+  const radio = Math.max(0.05, borde * R_INTERIOR - 0.14);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(Math.cos(angulo) * radio, Math.sin(angulo) * radio);
+  ctx.rotate(angulo);
+
+  // sombra del cucharón sobre la capa
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(0.03, 0.04, 0.15, 0.13, 0, 0, DOS_PI);
+  ctx.fill();
+
+  // mango de madera hacia afuera (+x apunta radialmente hacia el borde)
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#6E4218';
+  ctx.lineWidth = 0.05;
+  ctx.beginPath();
+  ctx.moveTo(0.11, 0);
+  ctx.lineTo(0.8, 0);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 0.014;
+  ctx.beginPath();
+  ctx.moveTo(0.14, -0.01);
+  ctx.lineTo(0.76, -0.01);
+  ctx.stroke();
+
+  // bol metálico con el ingrediente adentro
+  ctx.fillStyle = '#9A9FA8';
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.13, 0, DOS_PI);
+  ctx.fill();
+  ctx.fillStyle = '#6F747D';
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.115, 0, DOS_PI);
+  ctx.fill();
+  ctx.fillStyle = sombrear(color, 0.92);
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.095, 0, DOS_PI);
+  ctx.fill();
+  ctx.fillStyle = aclarar(color, 0.08);
+  ctx.beginPath();
+  ctx.arc(-0.022, -0.026, 0.06, 0, DOS_PI);
+  ctx.fill();
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
 // easing con rebote suave para la caída de piezas (juego casual, RNF-2)
 function reboteSalida(t: number): number {
   const c1 = 1.25;
@@ -278,12 +346,13 @@ const normalizarAngulo = (a: number) => ((a % DOS_PI) + DOS_PI) % DOS_PI;
  */
 function progresosAparicion(plan: PlanRender, ap: AparicionRender, hasta: number): number[] {
   const P = acotar01(ap.progreso);
+  const limite = Math.min(ap.hasta ?? hasta, hasta);
   const progresos: number[] = new Array(hasta + 1).fill(1);
-  for (let i = ap.desde; i <= hasta; i++) progresos[i] = P;
+  for (let i = ap.desde; i <= limite; i++) progresos[i] = P;
 
   plan.pasos.forEach((rango, idxPaso) => {
     const desde = Math.max(rango.desde, ap.desde);
-    const fin = Math.min(rango.hasta, hasta);
+    const fin = Math.min(rango.hasta, limite);
     if (fin < desde) return;
 
     const animados: number[] = [];
@@ -340,7 +409,19 @@ function dibujarItem(
   if (progreso <= 0) return;
 
   if (item.p === 'disco') {
-    if (progreso < 1) ctx.globalAlpha = progreso;
+    // aparición: la capa no hace fade — se ESPARCE desde el centro siguiendo
+    // al cucharón (barrido radial recortado por clip)
+    const esparciendo = progreso < 1;
+    if (esparciendo) {
+      const alcance =
+        plan.base.forma === 'circular'
+          ? R_INTERIOR
+          : Math.hypot(R_INTERIOR, plan.base.proporcion); // llegar a las esquinas
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, alcance * suaveSalida(Math.min(1, progreso / 0.85)), 0, DOS_PI);
+      ctx.clip();
+    }
     if (calidad) {
       const g = ctx.createRadialGradient(-0.1, -0.12, 0.1, 0, 0, R_INTERIOR);
       g.addColorStop(0, aclarar(item.color, 0.06));
@@ -362,11 +443,16 @@ function dibujarItem(
         const largo = Math.PI * (0.35 + hash01('veta-l', i) * 0.85);
         ctx.strokeStyle = i % 3 === 2 ? aclarar(item.color, 0.05) : sombrear(item.color, 0.88);
         ctx.lineWidth = 0.014 + hash01('veta-w', i) * 0.03;
-        ctx.globalAlpha = (0.16 + hash01('veta-a', i) * 0.2) * progreso;
+        ctx.globalAlpha = 0.16 + hash01('veta-a', i) * 0.2;
         ctx.beginPath();
         ctx.arc(cx, cy, r, desde, desde + largo);
         ctx.stroke();
       }
+      ctx.globalAlpha = 1;
+    }
+    if (esparciendo) {
+      ctx.restore();
+      if (calidad) dibujarCucharon(ctx, item.color, progreso);
     }
     ctx.globalAlpha = 1;
   } else if (item.p === 'trazo') {

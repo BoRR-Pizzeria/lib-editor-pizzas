@@ -7,7 +7,7 @@
 // con rebote, trazos se pintan solos, discos hacen fade). El rAF es imperativo
 // (sin estado React): solo repinta el canvas mientras dura.
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { PlanRender } from '../nucleo/plan';
 import { dibujarPlan, itemsVisibles } from '../render/canvas2d';
@@ -35,6 +35,8 @@ export interface PropsLienzoPizza {
 const APARICION_BASE_MS = 550;
 const APARICION_POR_ITEM_MS = 130;
 const APARICION_MAX_MS = 2200;
+/** un disco nuevo trae al cucharón: la espiral necesita su tiempo */
+const APARICION_CUCHARON_MS = 1200;
 
 export function LienzoPizza({
   plan,
@@ -61,22 +63,37 @@ export function LienzoPizza({
   );
   const [canvasRef, repintar] = usarLienzo(dibujar);
 
+  // firma de cada item visible: permite ubicar DÓNDE se insertaron los nuevos
+  // (el reducer inserta antes del divisor de horno, no al final)
   const visibles = itemsVisibles(plan, hastaPaso);
-  const visiblesPreviosRef = useRef(visibles);
+  const firmas = useMemo(
+    () => plan.items.slice(0, visibles).map((item) => JSON.stringify(item)),
+    [plan, visibles],
+  );
+  const firmasPreviasRef = useRef(firmas);
   useEffect(() => {
-    const previos = visiblesPreviosRef.current;
-    visiblesPreviosRef.current = visibles;
-    if (!animar || visibles <= previos || typeof requestAnimationFrame === 'undefined') return;
+    const previas = firmasPreviasRef.current;
+    firmasPreviasRef.current = firmas;
+    const agregados = firmas.length - previas.length;
+    if (!animar || agregados <= 0 || typeof requestAnimationFrame === 'undefined') return;
 
-    const duracion = Math.min(
-      APARICION_MAX_MS,
-      APARICION_BASE_MS + (visibles - previos - 1) * APARICION_POR_ITEM_MS,
-    );
+    let desde = 0;
+    while (desde < previas.length && previas[desde] === firmas[desde]) desde++;
+    const hasta = desde + agregados - 1;
+
+    let duracion = APARICION_BASE_MS + (agregados - 1) * APARICION_POR_ITEM_MS;
+    for (let i = desde; i <= hasta; i++) {
+      if (plan.items[i]?.p === 'disco') {
+        duracion = Math.max(duracion, APARICION_CUCHARON_MS);
+        break;
+      }
+    }
+    duracion = Math.min(APARICION_MAX_MS, duracion);
     const inicio = performance.now();
     let pedido = 0;
     const cuadro = () => {
       const progreso = (performance.now() - inicio) / duracion;
-      aparicionRef.current = progreso >= 1 ? null : { desde: previos, progreso };
+      aparicionRef.current = progreso >= 1 ? null : { desde, hasta, progreso };
       repintar();
       if (progreso < 1) pedido = requestAnimationFrame(cuadro);
     };
@@ -85,7 +102,7 @@ export function LienzoPizza({
       cancelAnimationFrame(pedido);
       aparicionRef.current = null;
     };
-  }, [visibles, animar, repintar]);
+  }, [firmas, plan, animar, repintar]);
 
   const proporcion = plan.base.forma === 'circular' ? 1 : plan.base.proporcion;
   return (

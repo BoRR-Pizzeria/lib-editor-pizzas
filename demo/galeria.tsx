@@ -2,6 +2,8 @@
 // dibujarPlan puro con parámetros fijos — sirve para exportar capturas y
 // afinar el look sin clickear la app. `npm run demo` → /galeria.html
 
+import '@fontsource-variable/inter';
+import '@fontsource-variable/fraunces';
 import { StrictMode, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { compilarPlan } from '../src/nucleo/plan';
@@ -51,6 +53,16 @@ const CUADROS: Cuadro[] = [
     op: { hastaPaso: 1, aparicion: { desde: PLAN_CIRCULAR.pasos[1]!.desde, progreso: 0.5 } },
   },
   { titulo: 'VistaCapas: solo salsa (hastaPaso 0)', plan: PLAN_CIRCULAR, op: { hastaPaso: 0 } },
+  {
+    titulo: 'Cucharón esparciendo la salsa — progreso 0.35',
+    plan: PLAN_CIRCULAR,
+    op: { hastaPaso: 0, aparicion: { desde: 0, progreso: 0.35 } },
+  },
+  {
+    titulo: 'Cucharón esparciendo la salsa — progreso 0.7',
+    plan: PLAN_CIRCULAR,
+    op: { hastaPaso: 0, aparicion: { desde: 0, progreso: 0.7 } },
+  },
 ];
 
 function Lamina({ cuadro }: { cuadro: Cuadro }) {
