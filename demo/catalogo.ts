@@ -41,7 +41,7 @@ export const CATALOGO_DEMO: Catalogo = {
       porcion_qty: 40,
       precio_cents: 28000,
       render: {
-        color: '#F2D88A',
+        color: '#F2C661', // --b-cheese del manual de marca
         sprite: 'shred',
         brocha: { radio: 0.1, cobertura_por_porcion: 0.7 },
       },
@@ -88,7 +88,7 @@ export const CATALOGO_DEMO: Catalogo = {
       peso_unidad_g: 2,
       unidades_por_porcion: 5,
       render: {
-        color: '#3E7C3A',
+        color: '#4A7A3B', // --b-albahaca del manual de marca
         sprite: 'leaf',
         escala: 0.09,
         distribucion: { separacion_piezas: 0.22, separacion_centro: 0.15 },

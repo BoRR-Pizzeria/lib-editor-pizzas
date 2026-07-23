@@ -10,6 +10,7 @@ import { compilarPlan, pasosReceta } from '../nucleo/plan';
 import type { RecetaV3 } from '../nucleo/receta';
 import type { OpcionesRender } from '../render/canvas2d';
 import { LienzoPizza } from './LienzoPizza';
+import { FUENTES, MARCA, MARCA_FORNO, RADIOS } from './tema';
 
 export interface PropsVistaCapas {
   receta: RecetaV3;
@@ -63,10 +64,11 @@ export function VistaCapas({
         flexWrap: 'wrap',
         gap: '1.5rem',
         alignItems: 'center',
-        background: '#111418',
-        color: '#F5F2EA',
+        background: MARCA_FORNO.cream,
+        color: MARCA_FORNO.ink,
+        fontFamily: FUENTES.cuerpo,
         padding: '1.5rem',
-        borderRadius: '0.75rem',
+        borderRadius: RADIOS.lg,
         ...style,
       }}
     >
@@ -92,7 +94,7 @@ export function VistaCapas({
               fontSize: 'clamp(0.9rem, 2vw, 1.2rem)',
               fontWeight: 700,
               letterSpacing: '0.15em',
-              color: actual.preHorno ? '#8FD4A8' : '#F2B84B',
+              color: actual.preHorno ? MARCA_FORNO.albahaca : MARCA.cheese,
             }}
           >
             {actual.preHorno ? 'AL HORNO' : 'DESPUÉS DEL HORNO'}
@@ -105,9 +107,9 @@ export function VistaCapas({
             style={{
               margin: 0,
               padding: '0.4em 0.7em',
-              borderRadius: '0.5em',
-              background: '#F2B84B',
-              color: '#241A05',
+              borderRadius: RADIOS.sm,
+              background: MARCA.mostaza,
+              color: MARCA.ink,
               fontSize: 'clamp(1rem, 2.5vw, 1.4rem)',
               fontWeight: 700,
             }}
@@ -125,7 +127,7 @@ export function VistaCapas({
         </p>
 
         {paso === total && (
-          <p className="ep-completa" style={{ margin: 0, fontSize: 'clamp(1.1rem, 3vw, 1.6rem)', color: '#8FD4A8' }}>
+          <p className="ep-completa" style={{ margin: 0, fontSize: 'clamp(1.1rem, 3vw, 1.6rem)', color: MARCA_FORNO.albahaca }}>
             ✔ Pizza completa
           </p>
         )}

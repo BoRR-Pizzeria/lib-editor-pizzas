@@ -15,16 +15,19 @@ import type { BaseGeom } from '../nucleo/layout';
 import { crearEstado, reducir } from '../nucleo/edicion';
 import type { AccionEdicion, EstadoEdicion } from '../nucleo/edicion';
 import { compilarPlan } from '../nucleo/plan';
-import { crearReceta, superaUmbralMolde, validarReceta } from '../nucleo/receta';
+import { crearReceta, indiceHorno, superaUmbralMolde, validarReceta } from '../nucleo/receta';
 import type { Capa, RecetaV3 } from '../nucleo/receta';
+import { fraccionCubierta } from '../nucleo/brocha';
 import { precio } from '../nucleo/unidades';
 import type { PrecioReceta } from '../nucleo/unidades';
 import { escalaEscena } from '../render/canvas2d';
 import type { OpcionesRender, ViewportRender } from '../render/canvas2d';
 import { spritePoligono } from '../sprites';
 import type { SpriteId } from '../nucleo/catalogo';
+import { BrochaInfo } from './BrochaInfo';
 import { LienzoPizza } from './LienzoPizza';
 import { puntoEscena } from './coords';
+import { FUENTES, MARCA, RADIOS } from './tema';
 import { usarLienzo } from './usarLienzo';
 
 export interface PropsEditorPizza {
@@ -124,6 +127,15 @@ export function EditorPizza({
     dispatch(accion);
   }, []);
 
+  // presupuesto de brocha en vivo (RF-C2): fracción cubierta por la capa
+  // pintada activa; durante el gesto se recalcula con el trazo en curso
+  const [fraccionViva, setFraccionViva] = useState<number | null>(null);
+  const capaPintadaActiva = useMemo(() => {
+    if (!ingActivo) return null;
+    const anterior = receta.capas[indiceHorno(receta) - 1];
+    return anterior && anterior.tipo === 'pintada' && anterior.ing === ingActivo ? anterior : null;
+  }, [receta, ingActivo]);
+
   // aviso cuando el umbral fuerza el molde (RF-C5) + notificación de cambios
   const recetaPreviaRef = useRef(receta);
   useEffect(() => {
@@ -147,6 +159,23 @@ export function EditorPizza({
   const popEnCursoRef = useRef(false);
 
   const ingrediente = ingActivo ? catalogo.ingredientes[ingActivo] : undefined;
+
+  const fraccionBase = useMemo(() => {
+    if (modo !== 'avanzado' || !ingrediente || esDiscreto(ingrediente) || !ingrediente.render.brocha) {
+      return null;
+    }
+    return fraccionCubierta(capaPintadaActiva?.trazos ?? [], geom);
+  }, [modo, ingrediente, capaPintadaActiva, geom]);
+
+  const medirGesto = useCallback(
+    (trazo: [number, number][]) => {
+      const brocha = ingrediente?.render.brocha;
+      if (!brocha) return;
+      const trazos = [...(capaPintadaActiva?.trazos ?? []), { radio: brocha.radio, puntos: trazo }];
+      setFraccionViva(fraccionCubierta(trazos, geom));
+    },
+    [ingrediente, capaPintadaActiva, geom],
+  );
 
   const dibujarOverlay = useCallback(
     (ctx: CanvasRenderingContext2D, viewport: ViewportRender) => {
@@ -252,6 +281,7 @@ export function EditorPizza({
     if (!ingrediente.render.brocha) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     trazoRef.current = [reubicarEnMascara(geom, p)];
+    medirGesto(trazoRef.current);
     repintarOverlay();
   };
 
@@ -266,6 +296,7 @@ export function EditorPizza({
       const ultimo = trazo[trazo.length - 1]!;
       if (trazo.length < MAX_PUNTOS_TRAZO && Math.hypot(q[0] - ultimo[0], q[1] - ultimo[1]) >= radio / 4) {
         trazo.push(q);
+        if (trazo.length % 2 === 0) medirGesto(trazo); // medidor vivo, cada 2 puntos
       }
     }
     repintarOverlay();
@@ -274,6 +305,7 @@ export function EditorPizza({
   const terminarTrazo = () => {
     const trazo = trazoRef.current;
     trazoRef.current = null;
+    setFraccionViva(null); // vuelve a la fracción de la receta ya comiteada
     const radio = ingrediente?.render.brocha?.radio;
     if (trazo && trazo.length > 0 && ingActivo && radio) {
       despachar({ tipo: 'pintarTrazo', ing: ingActivo, trazo: { radio, puntos: trazo } });
@@ -289,6 +321,7 @@ export function EditorPizza({
   // ------------------------------------------------------------- operaciones
   const elegirIngrediente = (ing: IngredienteCatalogo) => {
     setAviso(null);
+    setFraccionViva(null);
     if (modo === 'simple' || (!esDiscreto(ing) && !ing.render.brocha)) {
       despachar({ tipo: 'agregarPorcion', ing: ing.id });
       return;
@@ -355,7 +388,14 @@ export function EditorPizza({
   return (
     <section
       className={className ? `ep-editor ${className}` : 'ep-editor'}
-      style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'flex-start', ...style }}
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '1rem',
+        alignItems: 'flex-start',
+        fontFamily: FUENTES.cuerpo,
+        ...style,
+      }}
     >
       <div
         className="ep-zona"
@@ -452,9 +492,9 @@ export function EditorPizza({
             style={{
               margin: 0,
               padding: '0.5em 0.75em',
-              borderRadius: '0.5em',
-              background: '#FEF3C7',
-              color: '#78350F',
+              borderRadius: RADIOS.sm,
+              background: MARCA.cheese,
+              color: MARCA.ink,
             }}
           >
             {aviso}{' '}
@@ -484,8 +524,8 @@ export function EditorPizza({
                       borderRadius: '1em',
                       border:
                         modo === 'avanzado' && ingActivo === ing.id
-                          ? '2px solid currentColor'
-                          : '1px solid #0003',
+                          ? `2px solid ${MARCA.tomate}`
+                          : `1px solid ${MARCA.lineaFuerte}`,
                     }}
                   >
                     <span
@@ -506,13 +546,21 @@ export function EditorPizza({
             </div>
           ))}
           {modo === 'avanzado' && (
-            <p style={{ margin: 0, fontSize: '0.85em', opacity: 0.75 }}>
-              {ingrediente
-                ? esDiscreto(ingrediente)
-                  ? `Tocá la masa para colocar ${ingrediente.nombre}.`
-                  : `Pintá sobre la masa con ${ingrediente.nombre}; cada porción rinde un presupuesto de cobertura.`
-                : 'Elegí un ingrediente para pintarlo o colocarlo sobre la masa.'}
-            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              <p style={{ margin: 0, fontSize: '0.85em', opacity: 0.75 }}>
+                {ingrediente
+                  ? esDiscreto(ingrediente)
+                    ? `Tocá la masa para colocar ${ingrediente.nombre}.`
+                    : `Pintá sobre la masa con ${ingrediente.nombre}.`
+                  : 'Elegí un ingrediente para pintarlo o colocarlo sobre la masa.'}
+              </p>
+              {ingrediente && !esDiscreto(ingrediente) && ingrediente.render.brocha && (
+                <BrochaInfo
+                  brocha={ingrediente.render.brocha}
+                  fraccion={fraccionViva ?? fraccionBase}
+                />
+              )}
+            </div>
           )}
         </div>
 
@@ -526,7 +574,7 @@ export function EditorPizza({
               <li
                 key="horno"
                 className="ep-horno"
-                style={{ textAlign: 'center', fontSize: '0.8em', letterSpacing: '0.2em', opacity: 0.7 }}
+                style={{ textAlign: 'center', fontSize: '0.8em', letterSpacing: '0.2em', color: MARCA.burnt }}
               >
                 — HORNO —
               </li>
@@ -583,7 +631,7 @@ export function EditorPizza({
           className="ep-barra"
           style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}
         >
-          <p className="ep-precio" style={{ margin: 0, flex: 1 }}>
+          <p className="ep-precio" style={{ margin: 0, flex: 1, fontFamily: FUENTES.datos }}>
             <strong>{formatearPrecio(precioActual.total_cents)}</strong>
             {precioActual.sobreprecio_cents > 0 && (
               <small style={{ display: 'block', opacity: 0.75 }}>

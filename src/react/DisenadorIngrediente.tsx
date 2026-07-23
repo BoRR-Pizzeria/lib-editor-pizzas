@@ -21,6 +21,7 @@ import type { BaseGeom } from '../nucleo/layout';
 import { compilarPlan } from '../nucleo/plan';
 import type { RecetaV3 } from '../nucleo/receta';
 import type { OpcionesRender } from '../render/canvas2d';
+import { BrochaInfo } from './BrochaInfo';
 import { LienzoPizza } from './LienzoPizza';
 
 export interface PropsDisenadorIngrediente {
@@ -121,12 +122,16 @@ export function DisenadorIngrediente({
           </button>
         </div>
         {cobertura != null && (
-          <p style={{ margin: '0.5rem 0 0', fontSize: '0.85em', opacity: 0.75 }}>
-            El barrido de una porción cubre el {Math.round(cobertura * 100)}% de la masa
-            {cobertura > brocha.cobertura_por_porcion + 1e-9 &&
-              ' — supera el presupuesto configurado por porción'}
-            .
-          </p>
+          <>
+            <BrochaInfo brocha={brocha} fraccion={cobertura} style={{ marginTop: '0.5rem' }} />
+            <p style={{ margin: '0.4rem 0 0', fontSize: '0.85em', opacity: 0.75 }}>
+              El barrido de una porción (modo simple) cubre el {Math.round(cobertura * 100)}% de la
+              masa
+              {cobertura > brocha.cobertura_por_porcion + 1e-9 &&
+                ' — supera el presupuesto configurado por porción'}
+              .
+            </p>
+          </>
         )}
       </div>
 

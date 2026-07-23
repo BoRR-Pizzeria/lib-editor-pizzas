@@ -3,6 +3,10 @@
 // ve el editor; lo que el cliente guarda lo reproducen pizzeros y repartidores.
 // Correr con `npm run demo`. No es parte del paquete publicado.
 
+import '@fontsource-variable/inter';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/fraunces/full-italic.css';
+import '@fontsource-variable/jetbrains-mono';
 import { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Catalogo, RenderConfig } from '../src/nucleo/catalogo';
@@ -39,7 +43,12 @@ function App() {
   return (
     <div className="app">
       <header>
-        <h1>🍕 lib-editor-pizzas — demo de componentes</h1>
+        <h1>
+          <span className="wordmark">
+            BoRR<span className="dot" aria-hidden="true" />
+          </span>
+          <span className="subtitulo">editor de pizzas — demo de componentes</span>
+        </h1>
         <p>
           Un solo paquete, cuatro usos sobre el mismo dato (la receta v3). La pizza{' '}
           {esDeMuestra ? 'de muestra' : 'que guardaste en Clientes'} es la que ven

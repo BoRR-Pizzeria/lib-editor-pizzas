@@ -5,6 +5,9 @@
 export { LienzoPizza } from './LienzoPizza';
 export type { PropsLienzoPizza } from './LienzoPizza';
 
+export { BrochaInfo } from './BrochaInfo';
+export type { PropsBrochaInfo } from './BrochaInfo';
+
 export { EditorPizza } from './EditorPizza';
 export type { PropsEditorPizza } from './EditorPizza';
 
@@ -25,3 +28,5 @@ export {
 export type { OpcionesPedal, TeclasPedal, EventosPedal } from './usePedal';
 
 export { puntoEscena } from './coords';
+
+export { MARCA, MARCA_FORNO, RADIOS, FUENTES } from './tema';

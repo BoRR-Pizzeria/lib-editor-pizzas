@@ -30,7 +30,12 @@ describe('DisenadorIngrediente — continuo', () => {
 
   it('muestra la cobertura del barrido de una porción (RF-C1)', () => {
     render(<DisenadorIngrediente ingrediente={mozza} alCambiar={() => {}} />);
-    expect(screen.getByText(/El barrido de una porción cubre el \d+% de la masa/)).toBeTruthy();
+    expect(
+      screen.getByText(/El barrido de una porción \(modo simple\) cubre el \d+% de la masa/),
+    ).toBeTruthy();
+    // y el panel de brocha con el presupuesto por porción (BrochaInfo)
+    expect(screen.getByText(/una porción cubre hasta \d+%/)).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
   });
 
   it('no ofrece controles de distribución (son de discretos)', () => {
